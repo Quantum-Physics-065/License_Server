@@ -8,10 +8,20 @@ const logger = require('../utils/logger');
 let isConnected = false;
 
 async function connectDB() {
-  if (isConnected) return;
+  if (isConnected || mongoose.connection.readyState >= 1) {
+    isConnected = true;
+    return;
+  }
 
   const uri = process.env.MONGODB_URI;
-  if (!uri) throw new Error('MONGODB_URI environment variable is not set');
+  if (!uri) {
+    const errorMsg = 'MONGODB_URI environment variable is not set. Please configure MongoDB Atlas connection string in your Vercel project environment settings.';
+    logger.error(errorMsg);
+    if (process.env.VERCEL) {
+      throw new Error(errorMsg);
+    }
+    process.exit(1);
+  }
 
   try {
     await mongoose.connect(uri, {
@@ -22,7 +32,11 @@ async function connectDB() {
     logger.info('✅ MongoDB connected successfully');
   } catch (err) {
     logger.error('❌ MongoDB connection failed:', { error: err.message });
-    process.exit(1);
+    if (process.env.VERCEL) {
+      throw err;
+    } else {
+      process.exit(1);
+    }
   }
 }
 

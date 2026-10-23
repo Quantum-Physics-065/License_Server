@@ -1,6 +1,6 @@
 # VaultKey Chrome Extension (Manifest V3)
 
-Ultra-secure credential vault, password autofill, and license key manager directly connected to the VaultKey backend database (`http://localhost:5000/api`).
+Ultra-secure credential vault, password autofill, and license key manager directly connected to the VaultKey backend database (`https://license-server-hazel-three.vercel.app/api` or `http://localhost:5000/api`).
 
 ## Features
 - **Direct Database Storage**: Saves passwords, API keys, certificates, and tokens with AES-256-GCM encryption straight into MongoDB.

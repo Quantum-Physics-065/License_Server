@@ -19,17 +19,21 @@ import { useAuth } from '@/contexts/AuthContext';
 import ThemeToggle from '@/components/ThemeToggle';
 import toast from 'react-hot-toast';
 import { AxiosError } from 'axios';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+import { getApiUrl } from '@/lib/api';
 
 export default function LoginPage() {
   const { login } = useAuth();
   const router = useRouter();
+  const [apiUrl, setApiUrl] = useState('https://license-server-hazel-three.vercel.app/api');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [demoFilled, setDemoFilled] = useState(false);
+
+  useEffect(() => {
+    setApiUrl(getApiUrl());
+  }, []);
 
   // One-click demo filler for the requested dummy account
   function handleFillDemo() {
@@ -313,7 +317,7 @@ export default function LoginPage() {
 
           {/* Google OAuth Button */}
           <a
-            href={`${API_URL}/auth/google`}
+            href={`${apiUrl}/auth/google`}
             className="btn-liquid-secondary w-full"
             style={{ textDecoration: 'none' }}
           >

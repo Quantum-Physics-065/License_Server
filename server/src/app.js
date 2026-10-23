@@ -11,6 +11,7 @@ const compression = require('compression');
 const morgan = require('morgan');
 const cookieParser = require('cookie-parser');
 const passport = require('./config/passport');
+const mongoose = require('mongoose');
 const { connectDB } = require('./config/database');
 const logger = require('./utils/logger');
 const { seedDummyData } = require('./utils/seed');
@@ -59,7 +60,9 @@ app.use(
         origin.startsWith('chrome-extension://') ||
         origin.startsWith('moz-extension://') ||
         origin.startsWith('http://localhost:') ||
-        origin.startsWith('http://127.0.0.1:')
+        origin.startsWith('http://127.0.0.1:') ||
+        origin.endsWith('.vercel.app') ||
+        origin.includes('vercel.app')
       ) {
         callback(null, true);
       } else {
@@ -106,13 +109,33 @@ app.use('/api', generalLimiter);
 // ---------------------------------------------------------------------------
 // Health check (no auth, no rate limit)
 // ---------------------------------------------------------------------------
-app.get('/health', (req, res) => {
+app.get(['/', '/health', '/api/health'], (req, res) => {
   res.json({
     status: 'ok',
     service: 'license-vault-server',
+    version: '1.0.0',
     timestamp: new Date().toISOString(),
     uptime: Math.floor(process.uptime()),
+    database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+    environment: process.env.NODE_ENV || 'production',
   });
+});
+
+// ---------------------------------------------------------------------------
+// Serverless DB Connection Middleware for API routes
+// ---------------------------------------------------------------------------
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    logger.error('Database connection error on API request:', { error: err.message });
+    return res.status(503).json({
+      success: false,
+      message: 'Database unavailable. Please verify MONGODB_URI in your Vercel project environment variables.',
+      error: err.message,
+    });
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -129,7 +152,7 @@ app.use(notFound);
 app.use(errorHandler);
 
 // ---------------------------------------------------------------------------
-// Start server
+// Start server (Only run standalone listener when not on Vercel)
 // ---------------------------------------------------------------------------
 const PORT = parseInt(process.env.PORT || '5000', 10);
 
@@ -145,9 +168,11 @@ async function start() {
   });
 }
 
-start().catch((err) => {
-  logger.error('Fatal startup error:', { error: err.message });
-  process.exit(1);
-});
+if (!process.env.VERCEL && !process.env.NOW_REGION) {
+  start().catch((err) => {
+    logger.error('Fatal startup error:', { error: err.message });
+    process.exit(1);
+  });
+}
 
-module.exports = app; // For testing
+module.exports = app;

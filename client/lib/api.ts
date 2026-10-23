@@ -5,7 +5,28 @@
 
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+export const DEFAULT_API_URL = 'https://license-server-hazel-three.vercel.app/api';
+
+export function getApiUrl(): string {
+  if (typeof window !== 'undefined') {
+    const custom = localStorage.getItem('custom_api_url');
+    if (custom && custom.trim().length > 0) return custom.trim();
+  }
+  return process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL;
+}
+
+export function setApiUrl(url: string) {
+  if (typeof window !== 'undefined') {
+    if (!url || url.trim() === DEFAULT_API_URL) {
+      localStorage.removeItem('custom_api_url');
+    } else {
+      localStorage.setItem('custom_api_url', url.trim());
+    }
+    api.defaults.baseURL = getApiUrl();
+  }
+}
+
+export const API_URL = process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL;
 
 export const api = axios.create({
   baseURL: API_URL,
@@ -14,10 +35,14 @@ export const api = axios.create({
 });
 
 // ---------------------------------------------------------------------------
-// Request interceptor — inject access token
+// Request interceptor — inject access token & active baseURL
 // ---------------------------------------------------------------------------
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (typeof window !== 'undefined') {
+    const currentBase = getApiUrl();
+    if (config.baseURL !== currentBase) {
+      config.baseURL = currentBase;
+    }
     const token = localStorage.getItem('accessToken');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -65,7 +90,8 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const { data } = await axios.post(`${API_URL}/auth/refresh`, {}, { withCredentials: true });
+        const activeUrl = getApiUrl();
+        const { data } = await axios.post(`${activeUrl}/auth/refresh`, {}, { withCredentials: true });
         const newToken = data.accessToken;
         localStorage.setItem('accessToken', newToken);
         processQueue(null, newToken);

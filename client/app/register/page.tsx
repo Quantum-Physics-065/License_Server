@@ -20,8 +20,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import ThemeToggle from '@/components/ThemeToggle';
 import toast from 'react-hot-toast';
 import { AxiosError } from 'axios';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+import { getApiUrl } from '@/lib/api';
 
 function PasswordStrength({ password }: { password: string }) {
   const checks = [
@@ -84,11 +83,16 @@ function PasswordStrength({ password }: { password: string }) {
 export default function RegisterPage() {
   const { register } = useAuth();
   const router = useRouter();
+  const [apiUrl, setApiUrl] = useState('https://license-server-hazel-three.vercel.app/api');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    setApiUrl(getApiUrl());
+  }, []);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -313,7 +317,7 @@ export default function RegisterPage() {
 
           {/* Google OAuth Button */}
           <a
-            href={`${API_URL}/auth/google`}
+            href={`${apiUrl}/auth/google`}
             className="btn-liquid-secondary w-full"
             style={{ textDecoration: 'none' }}
           >

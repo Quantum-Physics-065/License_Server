@@ -187,7 +187,9 @@ extension/
 
 ## 📡 REST API Reference
 
-### Base URL: `http://localhost:5000/api`
+### Base URL:
+- **Cloud (Production)**: `https://license-server-hazel-three.vercel.app/api`
+- **Localhost (Dev)**: `http://localhost:5000/api`
 
 ### 1. Authentication (`/api/auth`)
 | Method | Endpoint | Description | Auth Required |
@@ -227,7 +229,7 @@ extension/
 
 #### cURL (Verify License Key):
 ```bash
-curl -X POST http://localhost:5000/api/licenses/verify \
+curl -X POST https://license-server-hazel-three.vercel.app/api/licenses/verify \
   -H "Content-Type: application/json" \
   -d '{
     "licenseKey": "VKPRO-7X9B-4KQ2-9M1L",
@@ -240,7 +242,7 @@ curl -X POST http://localhost:5000/api/licenses/verify \
 import axios from 'axios';
 
 async function checkLicense(key: string, hwid: string) {
-  const { data } = await axios.post('http://localhost:5000/api/licenses/verify', {
+  const { data } = await axios.post('https://license-server-hazel-three.vercel.app/api/licenses/verify', {
     licenseKey: key,
     machineId: hwid,
   });
@@ -258,7 +260,7 @@ async function checkLicense(key: string, hwid: string) {
 import requests
 
 response = requests.post(
-    "http://localhost:5000/api/licenses/verify",
+    "https://license-server-hazel-three.vercel.app/api/licenses/verify",
     json={"licenseKey": "VKPRO-7X9B-4KQ2-9M1L", "machineId": "SRV-01"}
 )
 result = response.json()

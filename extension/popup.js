@@ -3,7 +3,7 @@
  * Connects directly to VaultKey License & Vault Backend API
  */
 
-const DEFAULT_API_URL = 'http://localhost:5000/api';
+const DEFAULT_API_URL = 'https://license-server-hazel-three.vercel.app/api';
 
 // State
 let currentTabInfo = { url: '', title: '', domain: '' };
