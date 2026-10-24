@@ -25,21 +25,29 @@ const logger = winston.createLogger({
   ],
 });
 
-// Add file transport in production
-if (process.env.NODE_ENV === 'production') {
-  logger.add(
-    new winston.transports.File({
-      filename: 'logs/error.log',
-      level: 'error',
-      format: combine(timestamp(), json()),
-    })
-  );
-  logger.add(
-    new winston.transports.File({
-      filename: 'logs/combined.log',
-      format: combine(timestamp(), json()),
-    })
-  );
+// Add file transport in production only if not on serverless (read-only filesystem on Vercel)
+if (process.env.NODE_ENV === 'production' && !process.env.VERCEL && !process.env.NOW_REGION) {
+  try {
+    const fs = require('fs');
+    if (!fs.existsSync('logs')) {
+      fs.mkdirSync('logs', { recursive: true });
+    }
+    logger.add(
+      new winston.transports.File({
+        filename: 'logs/error.log',
+        level: 'error',
+        format: combine(timestamp(), json()),
+      })
+    );
+    logger.add(
+      new winston.transports.File({
+        filename: 'logs/combined.log',
+        format: combine(timestamp(), json()),
+      })
+    );
+  } catch {
+    // Read-only filesystem or file creation not permitted
+  }
 }
 
 module.exports = logger;
