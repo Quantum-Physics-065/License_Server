@@ -46,21 +46,35 @@ router.post('/refresh', refresh);
 router.post('/logout', authenticate, logout);
 router.get('/me', authenticate, me);
 
-// Google OAuth
-router.get(
-  '/google',
-  passport.authenticate('google', {
-    scope: ['profile', 'email'],
-    session: false,
-  })
-);
-router.get(
-  '/google/callback',
-  passport.authenticate('google', { session: false, failureRedirect: '/api/auth/google/failure' }),
-  googleCallback
-);
-router.get('/google/failure', (req, res) => {
-  res.status(401).json({ success: false, message: 'Google authentication failed' });
-});
+// Google OAuth — only register if credentials are configured (matches passport.js guard)
+if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+  router.get(
+    '/google',
+    passport.authenticate('google', {
+      scope: ['profile', 'email'],
+      session: false,
+    })
+  );
+  router.get(
+    '/google/callback',
+    passport.authenticate('google', { session: false, failureRedirect: '/api/auth/google/failure' }),
+    googleCallback
+  );
+  router.get('/google/failure', (req, res) => {
+    res.status(401).json({ success: false, message: 'Google authentication failed' });
+  });
+} else {
+  // Stub routes — return 501 instead of crashing on missing strategy
+  router.get('/google', (req, res) => {
+    res.status(501).json({ success: false, message: 'Google OAuth not configured on this server.' });
+  });
+  router.get('/google/callback', (req, res) => {
+    res.status(501).json({ success: false, message: 'Google OAuth not configured on this server.' });
+  });
+  router.get('/google/failure', (req, res) => {
+    res.status(401).json({ success: false, message: 'Google authentication failed' });
+  });
+}
 
 module.exports = router;
+
