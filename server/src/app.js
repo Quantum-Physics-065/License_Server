@@ -25,19 +25,22 @@ const vaultRoutes = require('./routes/vault.routes');
 
 const app = express();
 
+const net = require('net');
+
 // ---------------------------------------------------------------------------
 // Security headers
 // ---------------------------------------------------------------------------
 app.use(
   helmet({
     crossOriginEmbedderPolicy: false,
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", 'data:', 'https:'],
-        connectSrc: ["'self'"],
+        connectSrc: ["'self'", '*'],
       },
     },
   })
@@ -50,29 +53,68 @@ const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:3000,http:
   .split(',')
   .map((o) => o.trim());
 
+// Helper to check if origin is an IP address (IPv4, IPv6, LAN, or localhost) on any port
+function isIpOrLocalOrigin(origin) {
+  if (!origin) return false;
+  try {
+    const parsed = new URL(origin);
+    const host = parsed.hostname.replace(/^\[|\]$/g, ''); // strip IPv6 brackets if present
+    if (host === 'localhost' || host.endsWith('.localhost') || net.isIP(host) !== 0) {
+      return true;
+    }
+  } catch {
+    // Regex fallback if URL parsing fails: match any IP (IPv4 or IPv6) or localhost with optional port
+    if (/^https?:\/\/(?:\[[a-fA-F0-9:]+\]|(?:\d{1,3}\.){3}\d{1,3}|localhost)(?::\d+)?$/i.test(origin)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (curl, Postman, server-to-server)
-      if (
-        !origin ||
-        allowedOrigins.includes(origin) ||
-        origin.startsWith('chrome-extension://') ||
-        origin.startsWith('moz-extension://') ||
-        origin.startsWith('http://localhost:') ||
-        origin.startsWith('http://127.0.0.1:') ||
-        origin.endsWith('.vercel.app') ||
-        origin.includes('vercel.app')
-      ) {
-        callback(null, true);
-      } else {
-        // Reject disallowed origins gracefully without throwing unhandled Error
-        callback(null, false);
+      // 1. Allow requests with no origin (curl, Postman, mobile apps, server-to-server)
+      if (!origin) {
+        return callback(null, true);
       }
+
+      // 2. Allow if wildcard '*' is in allowed origins
+      if (allowedOrigins.includes('*')) {
+        return callback(null, true);
+      }
+
+      // 3. Allow if origin matches configured allowedOrigins
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      // 4. Allow any IP address (e.g. http://192.168.29.77:3000, 10.x, 172.x, or public IP) on any port
+      if (isIpOrLocalOrigin(origin)) {
+        return callback(null, true);
+      }
+
+      // 5. Allow browser extensions
+      if (origin.startsWith('chrome-extension://') || origin.startsWith('moz-extension://')) {
+        return callback(null, true);
+      }
+
+      // 6. Allow Vercel deployment domains
+      if (origin.endsWith('.vercel.app') || origin.includes('vercel.app')) {
+        return callback(null, true);
+      }
+
+      // 7. In development mode, allow all origins
+      if (process.env.NODE_ENV !== 'production') {
+        return callback(null, true);
+      }
+
+      // Reject disallowed origins gracefully without throwing unhandled Error
+      return callback(null, false);
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-api-key'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-api-key', 'Accept', 'Origin', 'X-Requested-With'],
     optionsSuccessStatus: 200,
   })
 );
@@ -155,6 +197,7 @@ app.use(errorHandler);
 // Start server (Only run standalone listener when not on Vercel)
 // ---------------------------------------------------------------------------
 const PORT = parseInt(process.env.PORT || '5000', 10);
+const HOST = process.env.HOST || '0.0.0.0';
 
 async function start() {
   await connectDB();
@@ -163,8 +206,8 @@ async function start() {
   } catch (seedErr) {
     logger.warn('Seed execution notice:', { message: seedErr.message });
   }
-  app.listen(PORT, () => {
-    logger.info(`🚀 Server running on http://localhost:${PORT} [${process.env.NODE_ENV || 'development'}]`);
+  app.listen(PORT, HOST, () => {
+    logger.info(`🚀 Server running on http://${HOST}:${PORT} (and http://localhost:${PORT}) [${process.env.NODE_ENV || 'development'}]`);
   });
 }
 
