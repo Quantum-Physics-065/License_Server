@@ -11,17 +11,6 @@ export function getApiUrl(): string {
   if (typeof window !== 'undefined') {
     const custom = localStorage.getItem('custom_api_url');
     if (custom && custom.trim().length > 0) return custom.trim();
-
-    // Auto-detect local development environments (localhost, 127.0.0.1, or local LAN IP like 192.168.29.77)
-    // Connects to local server backend on port 5000 automatically
-    const hostname = window.location.hostname;
-    if (hostname === 'localhost' || hostname === '127.0.0.1') {
-      return 'http://localhost:5000/api';
-    }
-    // Match any IPv4 LAN address (192.168.x.x, 10.x.x.x, 172.x.x.x, etc.)
-    if (/^(?:192\.168\.|10\.|172\.(?:1[6-9]|2[0-9]|3[01])\.|(?:[0-9]{1,3}\.){3}[0-9]{1,3})/.test(hostname)) {
-      return `http://${hostname}:5000/api`;
-    }
   }
   return process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL;
 }

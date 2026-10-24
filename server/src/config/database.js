@@ -15,28 +15,22 @@ async function connectDB() {
 
   const uri = process.env.MONGODB_URI;
   if (!uri) {
-    const errorMsg = 'MONGODB_URI environment variable is not set. Please configure MongoDB Atlas connection string in your Vercel project environment settings.';
+    const errorMsg = 'MONGODB_URI environment variable is not configured. Please add your MongoDB Atlas connection string in your Vercel project environment settings.';
     logger.error(errorMsg);
-    if (process.env.VERCEL) {
-      throw new Error(errorMsg);
-    }
-    process.exit(1);
+    throw new Error(errorMsg);
   }
 
   try {
     await mongoose.connect(uri, {
       serverSelectionTimeoutMS: 5000,
-      socketTimeoutMS: 45000,
+      socketTimeoutMS: 15000,
+      bufferCommands: false, // Prevents queries from hanging indefinitely on serverless if DB is offline
     });
     isConnected = true;
     logger.info('✅ MongoDB connected successfully');
   } catch (err) {
     logger.error('❌ MongoDB connection failed:', { error: err.message });
-    if (process.env.VERCEL) {
-      throw err;
-    } else {
-      process.exit(1);
-    }
+    throw err;
   }
 }
 

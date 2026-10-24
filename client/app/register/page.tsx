@@ -20,7 +20,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import ThemeToggle from '@/components/ThemeToggle';
 import toast from 'react-hot-toast';
 import { AxiosError } from 'axios';
-import { getApiUrl } from '@/lib/api';
+import { getApiUrl, setApiUrl as persistApiUrl, DEFAULT_API_URL } from '@/lib/api';
 
 function PasswordStrength({ password }: { password: string }) {
   const checks = [
@@ -94,6 +94,15 @@ export default function RegisterPage() {
     setApiUrl(getApiUrl());
   }, []);
 
+  const isVercel = apiUrl.includes('vercel.app');
+
+  function handleToggleServer() {
+    const nextUrl = isVercel ? 'http://localhost:5000/api' : DEFAULT_API_URL;
+    persistApiUrl(nextUrl);
+    setApiUrl(nextUrl);
+    toast.success(isVercel ? 'Switched to Localhost (:5000)' : 'Switched to Vercel Cloud Server');
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (password.length < 4) {
@@ -160,13 +169,27 @@ export default function RegisterPage() {
             Create Your Vault
           </h1>
 
-          {/* 512-Byte HS512 Security Badge */}
-          <div className="flex items-center justify-center gap-2 mt-2">
+          {/* Server Indicator & Switcher */}
+          <div className="flex items-center justify-center gap-2 mt-2 flex-wrap">
             <span className="badge-liquid badge-512">
               <span className="dot-pulse" />
               <Cpu size={12} />
-              HS512 • Zero-Knowledge Architecture
+              HS512 Cipher
             </span>
+            <button
+              type="button"
+              onClick={handleToggleServer}
+              className="badge-liquid cursor-pointer hover:scale-105 transition-all text-xs"
+              style={{
+                background: isVercel ? 'rgba(6, 182, 212, 0.15)' : 'rgba(16, 185, 129, 0.15)',
+                border: isVercel ? '1px solid rgba(6, 182, 212, 0.4)' : '1px solid rgba(16, 185, 129, 0.4)',
+                color: isVercel ? '#06b6d4' : '#10b981',
+              }}
+              title="Click to toggle between Vercel Cloud and Localhost (:5000)"
+            >
+              <span>{isVercel ? '☁️ Vercel Cloud' : '💻 Localhost:5000'}</span>
+              <span className="text-[10px] opacity-75 underline ml-1">switch</span>
+            </button>
           </div>
         </div>
 
