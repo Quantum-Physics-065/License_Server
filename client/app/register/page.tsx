@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
+import { useState, useEffect, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -111,7 +111,7 @@ export default function RegisterPage() {
       const msg =
         error.response?.data?.errors?.[0]?.msg ||
         error.response?.data?.message ||
-        'Registration failed. Please check your details.';
+        (error.message ? `${error.message}. Please check your backend connection.` : 'Registration failed. Please check your details.');
       toast.error(msg);
     } finally {
       setIsLoading(false);

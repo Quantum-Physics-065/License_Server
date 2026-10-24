@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
+import { useState, useEffect, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -116,61 +116,6 @@ export default function LoginPage() {
 
         {/* Apple Liquid Glass Card */}
         <div className="liquid-glass p-8 sm:p-9">
-          {/* Quick Demo Fill Card */}
-          <motion.div
-            whileHover={{ scale: 1.01 }}
-            whileTap={{ scale: 0.99 }}
-            onClick={handleFillDemo}
-            className="mb-6 p-3.5 rounded-xl cursor-pointer transition-all flex items-center justify-between"
-            style={{
-              background: demoFilled
-                ? 'rgba(16, 185, 129, 0.15)'
-                : 'var(--glass-bg)',
-              border: demoFilled
-                ? '1px solid rgba(16, 185, 129, 0.4)'
-                : '1px solid var(--glass-border)',
-              boxShadow: 'inset 0 1px 1px rgba(255, 255, 255, 0.2)',
-            }}
-          >
-            <div className="flex items-center gap-2.5">
-              <div
-                className="w-8 h-8 rounded-lg flex items-center justify-center"
-                style={{
-                  background: 'linear-gradient(135deg, #8b5cf6, #06b6d4)',
-                  color: '#ffffff',
-                }}
-              >
-                <Zap size={16} />
-              </div>
-              <div className="text-left">
-                <div
-                  className="text-xs font-bold tracking-wide uppercase"
-                  style={{ color: 'var(--color-primary-light)' }}
-                >
-                  Quick Demo Account
-                </div>
-                <div
-                  className="text-xs font-mono"
-                  style={{ color: 'var(--color-text-muted)' }}
-                >
-                  admin@example.com • admin
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="text-xs font-semibold px-2.5 py-1 rounded-md"
-              style={{
-                background: 'rgba(124, 58, 237, 0.15)',
-                color: 'var(--color-primary-light)',
-                border: '1px solid rgba(124, 58, 237, 0.3)',
-              }}
-            >
-              {demoFilled ? 'Filled ✓' : 'Auto-fill'}
-            </button>
-          </motion.div>
-
           {/* Form */}
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {/* Email Field */}
@@ -241,59 +186,30 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Button Row with Unlock Vault & Demo Sidebutton */}
-            <div className="flex items-center gap-2.5 mt-2 w-full">
-              <motion.button
-                type="submit"
-                disabled={isLoading}
-                className="btn-liquid-primary flex-1"
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.98 }}
-                style={{
-                  opacity: isLoading ? 0.75 : 1,
-                  cursor: isLoading ? 'not-allowed' : 'pointer',
-                }}
-              >
-                {isLoading ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>Verifying Credentials...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Unlock Vault</span>
-                    <ArrowRight size={17} />
-                  </>
-                )}
-              </motion.button>
-
-              {/* Dedicated Small Sidebutton for Demo */}
-              <motion.button
-                type="button"
-                onClick={handleFillDemo}
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.95 }}
-                title="Fill demo credentials (admin@example.com / admin)"
-                className="h-[46px] px-3.5 rounded-xl flex items-center justify-center gap-1.5 font-semibold text-xs transition-all relative overflow-hidden group shrink-0"
-                style={{
-                  background: demoFilled
-                    ? 'linear-gradient(135deg, rgba(16, 185, 129, 0.35), rgba(6, 182, 212, 0.3))'
-                    : 'linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(6, 182, 212, 0.18))',
-                  border: demoFilled
-                    ? '1px solid rgba(16, 185, 129, 0.6)'
-                    : '1px solid rgba(124, 58, 237, 0.45)',
-                  color: demoFilled ? '#10b981' : 'var(--color-primary-light)',
-                  boxShadow: '0 4px 14px rgba(124, 58, 237, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.2)',
-                  backdropFilter: 'blur(12px)',
-                }}
-              >
-                <Zap
-                  size={14}
-                  className={demoFilled ? 'animate-bounce text-emerald-400' : 'group-hover:rotate-12 transition-transform text-amber-300'}
-                />
-                <span className="tracking-wide font-bold">{demoFilled ? 'Filled ✓' : 'Demo'}</span>
-              </motion.button>
-            </div>
+            {/* Unlock Vault Button */}
+            <motion.button
+              type="submit"
+              disabled={isLoading}
+              className="btn-liquid-primary w-full mt-2"
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.98 }}
+              style={{
+                opacity: isLoading ? 0.75 : 1,
+                cursor: isLoading ? 'not-allowed' : 'pointer',
+              }}
+            >
+              {isLoading ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span>Verifying Credentials...</span>
+                </>
+              ) : (
+                <>
+                  <span>Unlock Vault</span>
+                  <ArrowRight size={17} />
+                </>
+              )}
+            </motion.button>
           </form>
 
           {/* Divider */}
@@ -358,6 +274,36 @@ export default function LoginPage() {
           </Link>
         </p>
       </motion.div>
+
+      {/* Floating Discrete Demo User Button — Bottom Right */}
+      <div className="fixed bottom-6 right-6 z-30">
+        <motion.button
+          type="button"
+          onClick={handleFillDemo}
+          whileHover={{ scale: 1.05, y: -2 }}
+          whileTap={{ scale: 0.95 }}
+          title="Need demo access? Click to fill admin@example.com / admin"
+          className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold backdrop-blur-md shadow-lg transition-all group cursor-pointer"
+          style={{
+            background: demoFilled
+              ? 'rgba(16, 185, 129, 0.25)'
+              : 'rgba(15, 23, 42, 0.75)',
+            border: demoFilled
+              ? '1px solid rgba(16, 185, 129, 0.6)'
+              : '1px solid rgba(255, 255, 255, 0.15)',
+            color: demoFilled ? '#10b981' : 'var(--color-text-muted)',
+            boxShadow: demoFilled
+              ? '0 8px 24px rgba(16, 185, 129, 0.3)'
+              : '0 8px 24px rgba(0, 0, 0, 0.35)',
+          }}
+        >
+          <Zap
+            size={13}
+            className={demoFilled ? 'text-emerald-400 animate-bounce' : 'text-amber-400 group-hover:rotate-12 transition-transform'}
+          />
+          <span className="font-medium tracking-wide">{demoFilled ? 'Filled ✓' : '⚡ Demo User'}</span>
+        </motion.button>
+      </div>
     </div>
   );
 }
