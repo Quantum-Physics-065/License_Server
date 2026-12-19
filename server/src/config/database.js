@@ -5,12 +5,15 @@
 const mongoose = require('mongoose');
 const logger = require('../utils/logger');
 
-let isConnected = false;
+let connectionPromise = null;
 
 async function connectDB() {
-  if (isConnected || mongoose.connection.readyState >= 1) {
-    isConnected = true;
+  if (mongoose.connection.readyState === 1) {
     return;
+  }
+
+  if (connectionPromise) {
+    return connectionPromise;
   }
 
   const uri = process.env.MONGODB_URI;
@@ -20,26 +23,31 @@ async function connectDB() {
     throw new Error(errorMsg);
   }
 
-  try {
-    await mongoose.connect(uri, {
+  connectionPromise = mongoose
+    .connect(uri, {
       serverSelectionTimeoutMS: 5000,
       socketTimeoutMS: 15000,
       bufferCommands: false, // Prevents queries from hanging indefinitely on serverless if DB is offline
+    })
+    .then(() => {
+      logger.info('✅ MongoDB connected successfully');
+    })
+    .catch((err) => {
+      connectionPromise = null;
+      logger.error('❌ MongoDB connection failed:', { error: err.message });
+      throw err;
     });
-    isConnected = true;
-    logger.info('✅ MongoDB connected successfully');
-  } catch (err) {
-    logger.error('❌ MongoDB connection failed:', { error: err.message });
-    throw err;
-  }
+
+  return connectionPromise;
 }
 
 mongoose.connection.on('disconnected', () => {
-  isConnected = false;
+  connectionPromise = null;
   logger.warn('MongoDB disconnected — attempting to reconnect...');
 });
 
 mongoose.connection.on('error', (err) => {
+  connectionPromise = null;
   logger.error('MongoDB error:', { error: err.message });
 });
 

@@ -25,6 +25,9 @@ const vaultRoutes = require('./routes/vault.routes');
 
 const app = express();
 
+// Trust Vercel / reverse-proxy headers (required for express-rate-limit & req.ip)
+app.set('trust proxy', 1);
+
 const net = require('net');
 
 // ---------------------------------------------------------------------------

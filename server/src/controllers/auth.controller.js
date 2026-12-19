@@ -21,13 +21,20 @@ function buildTokenPair(user) {
   return { accessToken, refreshToken };
 }
 
+function getRefreshCookieOptions() {
+  const isProd = process.env.NODE_ENV === 'production';
+  return {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+    path: '/api/auth/refresh',
+  };
+}
+
 function setRefreshCookie(res, token) {
   res.cookie('refreshToken', token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+    ...getRefreshCookieOptions(),
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    path: '/api/auth/refresh',
   });
 }
 
@@ -210,7 +217,7 @@ async function logout(req, res, next) {
       await User.findByIdAndUpdate(userId, { refreshTokenHash: null });
     }
 
-    res.clearCookie('refreshToken', { path: '/api/auth/refresh' });
+    res.clearCookie('refreshToken', getRefreshCookieOptions());
     return res.json({ success: true, message: 'Logged out successfully' });
   } catch (err) {
     next(err);
